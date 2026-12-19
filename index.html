@@ -140,9 +140,9 @@
   <link rel="preload" as="image" href="assets/images/optimized/opus-corporate-logo-transparent.webp" fetchpriority="high">
   <link rel="preload" as="font" type="font/woff2" href="assets/fonts/noto-sans-jp-subset.woff2" crossorigin>
   <link rel="preload" as="font" type="font/woff2" href="assets/fonts/inter-subset.woff2" crossorigin>
-  <link rel="stylesheet" href="css/style.css?v=20261102a">
-  <link rel="stylesheet" href="css/animations.css?v=20261014b">
-  <link rel="stylesheet" href="css/responsive.css?v=20261031f">
+  <link rel="stylesheet" href="css/style.css?v=20261212">
+  <link rel="stylesheet" href="css/animations.css?v=20261212">
+  <link rel="stylesheet" href="css/responsive.css?v=20261212">
   <link rel="stylesheet" href="css/home.css?v=20261031d">
   <script src="js/analytics.js" defer></script>
 </head>
@@ -259,9 +259,9 @@
             <h2 class="section-title--ja" style="margin-top:6px; font-size: clamp(26px, 3vw, 38px);">お知らせ</h2>
           </div>
           <div class="nslider__tabs">
-            <button class="nslider__tab is-active" data-filter="all" type="button">All</button>
-            <button class="nslider__tab" data-filter="seminar" type="button">セミナー</button>
-            <button class="nslider__tab" data-filter="info" type="button">お知らせ</button>
+            <button class="nslider__tab is-active" data-filter="all" aria-pressed="true" type="button">All</button>
+            <button class="nslider__tab" data-filter="seminar" aria-pressed="false" type="button">セミナー</button>
+            <button class="nslider__tab" data-filter="info" aria-pressed="false" type="button">お知らせ</button>
           </div>
           <div class="nslider__arrows">
             <button class="nslider__arrow" data-dir="-1" type="button" aria-label="前へ"><svg class="arrow-icon" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.5" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M20 12H4m6-6-6 6 6 6"/></svg></button>
@@ -557,7 +557,7 @@
     </div>
   </footer>
 
-  <script src="js/main.js?v=20261031"></script>
+  <script src="js/main.js?v=20261212"></script>
   <script src="js/home.js?v=20261031"></script>
   <script>
     (function () {
@@ -580,7 +580,7 @@
       prog();
       document.querySelectorAll('.nslider__tab').forEach(function (tab) {
         tab.addEventListener('click', function () {
-          document.querySelectorAll('.nslider__tab').forEach(function (t) { t.classList.remove('is-active'); });
+          document.querySelectorAll('.nslider__tab').forEach(function (t) { t.classList.remove('is-active'); t.setAttribute('aria-pressed', String(t === tab)); });
           tab.classList.add('is-active');
           var f = tab.dataset.filter;
           document.querySelectorAll('.nslider-card').forEach(function (c) {

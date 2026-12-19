@@ -81,13 +81,13 @@
   .fv h1 .q + .q { margin-top:calc(2 * var(--u)); }
   .fv h1 .p1 + .q { margin-top:calc(8 * var(--u)); }
   .fv h1 .q em { font-style:normal; color:var(--blue); }
-  .fv .taxnote { position:absolute; right:calc(12 * var(--u)); top:calc(522 * var(--u)); z-index:3; text-align:right; font-size:12px; font-weight:700; color:#fff; line-height:1.6; text-shadow:0 1px 3px rgba(5,20,110,.55); }
+  .fv .taxnote { display:table; margin-top:calc(10 * var(--u)); padding:4px 8px; background:#fff; font-size:12px; font-weight:700; color:var(--ink); line-height:1.6; }
   .fv .subh { margin-top:calc(14 * var(--u)); font-size:max(12px, calc(15 * var(--t))); font-weight:900; line-height:1.7; color:var(--ink); white-space:nowrap; }
   .fv .rule { width:calc(110 * var(--u)); height:calc(3 * var(--u)); margin-top:calc(16 * var(--u)); background:linear-gradient(90deg, var(--blue) 0 40%, var(--line) 40%); }
   .fv .sub { word-break:auto-phrase; margin-top:calc(14 * var(--u)); font-size:max(12px, calc(14 * var(--t))); font-weight:700; line-height:1.85; color:var(--sub); width:calc(250 * var(--u)); }
   .fv .pre { position:absolute; left:calc(20 * var(--u)); bottom:calc(24 * var(--u)); z-index:3; font-size:max(12px, calc(12 * var(--t))); font-weight:800; color:var(--blue-deep); background:#fff; border:1px solid var(--pale2); border-radius:999px; padding:calc(4 * var(--u)) calc(12 * var(--u)); white-space:nowrap; }
   .fv .pre .nbr { display:none; }
-  @container (max-width:379px) { .fv .pre { bottom:calc(6 * var(--u)); white-space:normal; border-radius:calc(14 * var(--u)); line-height:1.5; } .fv .pre .nbr { display:inline; } .fv .taxnote { top:calc(490 * var(--u)); } }
+  @container (max-width:379px) { .fv .pre { bottom:calc(6 * var(--u)); white-space:normal; border-radius:calc(14 * var(--u)); line-height:1.5; } .fv .pre .nbr { display:inline; } }
 
   /* ---------- FV直下の帯（強い訴求） ---------- */
   .band-blue { background:linear-gradient(135deg, var(--blue) 0%, var(--blue-deep) 100%); padding:calc(16 * var(--u)) calc(14 * var(--u)) calc(18 * var(--u)); display:grid; grid-template-columns:repeat(3, 1fr); gap:calc(8 * var(--u)); text-align:center; position:relative; overflow:hidden; }
@@ -414,10 +414,10 @@
     <div class="copy">
       <span class="label"><span>仕事でAIを使いたい方へ</span></span>
       <h1><span class="p1">月額<b>9,800</b>円で、</span><span class="q">社内に<em>AI人材</em>を。</span></h1>
+      <p class="taxnote">月額9,800円（税別）／税込10,780円<br>初回は別途、入会金9,800円（税別）／税込10,780円</p>
       <div class="rule"></div>
       <p class="subh">実務で役立つ<span class="nw">AI担当</span>が<br>無理なく育つスクール型コミュニティ</p>
     </div>
-    <p class="taxnote">※税別／税込10,780円。<br>別途、入会金がかかります。</p>
     <p class="pre">小規模事業者・<br class="nbr">中小企業のための継続型AI活用コミュニティ</p>
   </section>
 

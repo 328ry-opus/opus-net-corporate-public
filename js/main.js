@@ -1,12 +1,11 @@
 document.addEventListener('DOMContentLoaded', () => {
+  initContactForm();
   ensureGlobalEffects();
   initScrollReveal();
   initHeader();
   initMobileNav();
-  initSmoothScroll();
   initBrandMark();
   initServiceMedia();
-  initContactForm();
   document.body.classList.add('is-ready');
 });
 
@@ -41,11 +40,14 @@ function initScrollReveal() {
       }
     });
   }, {
-    threshold: .12,
+    threshold: 0,
     rootMargin: '0px 0px -4% 0px',
   });
 
-  reveals.forEach((element) => observer.observe(element));
+  reveals.forEach((element) => {
+    observer.observe(element);
+    element.classList.add('is-observed');
+  });
 }
 
 function initHeader() {
@@ -131,23 +133,7 @@ function initMobileNav() {
     }
     trapFocus(event);
   });
-}
-
-function initSmoothScroll() {
-  const reduceMotion = window.matchMedia('(prefers-reduced-motion: reduce)').matches;
-  document.querySelectorAll('a[href^="#"]').forEach((anchor) => {
-    anchor.addEventListener('click', (event) => {
-      const href = anchor.getAttribute('href');
-      if (!href || href === '#') return;
-      const target = document.querySelector(href);
-      if (!target) return;
-      event.preventDefault();
-      target.scrollIntoView({
-        behavior: reduceMotion ? 'auto' : 'smooth',
-        block: 'start',
-      });
-    });
-  });
+  document.body.classList.add('nav-ready');
 }
 
 function initScrollProgress(progress) {
@@ -259,113 +245,133 @@ function initServiceMedia() {
 // (JSONP, which is not subject to CORS) before deciding what to tell the visitor.
 const CONTACT_SUBMIT_TIMEOUT_MS = 20000;
 const CONTACT_VERIFY_TIMEOUT_MS = 8000;
+const CONTACT_RECEIPT_TTL_MS = 15 * 60 * 1000;
 const CONTACT_MAIL_ADDRESS = 'contact@opus-net.net';
+
+function validateContact(form) {
+  for (const field of form.querySelectorAll('[data-limit]')) {
+    // Keep the entire paste visible so the visitor can decide what to shorten.
+    const limit = Number(field.dataset.limit);
+    const blank = field.required && field.value && !field.value.trim();
+    field.setCustomValidity(field.value.length > limit ? limit.toLocaleString('ja-JP') + '文字以内で入力してください。'
+      : blank ? '入力内容をご確認ください。' : '');
+  }
+  return form.reportValidity();
+}
+
+function contactSnapshot(form) {
+  const data = new FormData(form);
+  return JSON.stringify(['inquiry_type', 'company_name', 'name', 'email', 'phone', 'message', 'privacy_agree']
+    .map((key) => data.get(key)));
+}
 
 function initContactForm() {
   const form = document.querySelector('.contact-form');
   if (!form) return;
-
-  const submitButton = form.querySelector('.form-submit');
+  const submit = form.querySelector('.form-submit');
   const status = form.querySelector('.form-status');
-  const startedAt = Date.now();
+  const endpoint = form.dataset.contactEndpoint;
+  // Keep unresolved attempts in this page only. Never persist form contents.
+  const pending = new Map();
+  const updateButton = () => {
+    submit.textContent = pending.has(contactSnapshot(form)) ? '送信結果を確認' : '入力内容を送信';
+  };
+
+  form.addEventListener('input', (event) => {
+    if (event.target.matches('[data-limit]')) event.target.setCustomValidity('');
+    if (!submit.disabled) {
+      updateButton();
+      if (status.classList.contains('form-status--success')) status.textContent = '';
+    }
+  });
 
   form.addEventListener('submit', async (event) => {
     event.preventDefault();
-    if (!form.reportValidity()) return;
-
-    const formData = new FormData(form);
-    if (!formData.get('cf-turnstile-response')) {
-      setContactStatus(
-        status,
-        'error',
-        'スパム防止の確認が完了していません。少し待ってから、もう一度送信してください。確認欄が表示されない場合は、下のボタンからメールでお送りください。'
-      );
-      showContactFallback(status, form, formData);
+    if (submit.disabled || !validateContact(form)) return;
+    clearContactFallback(status);
+    const payload = Object.fromEntries(new FormData(form));
+    if (payload.website) {
+      form.elements.website.value = '';
+      setContactStatus(status, 'error', '自動入力された項目を消しました。入力内容をご確認のうえ、もう一度送信してください。');
       return;
     }
-    const endpoint = (form.dataset.contactEndpoint || form.getAttribute('action') || '').trim();
-
-    if (endpoint) {
-      await submitContactToEndpoint(form, formData, endpoint, submitButton, status, startedAt);
+    const snapshot = contactSnapshot(form);
+    const previous = pending.get(snapshot);
+    if (!endpoint || (!previous && !payload['cf-turnstile-response'])) {
+      setContactStatus(status, 'error', 'スパム防止の確認が完了していません。少し待ってからもう一度お試しいただくか、メールでお問い合わせください。');
+      showContactFallback(status, form);
       return;
     }
 
-    openContactMail(form, formData);
+    submit.disabled = true;
+    submit.textContent = previous ? '確認中' : '送信中';
+    setContactStatus(status, 'sending', previous ? '送信結果を確認しています。' : '送信中です。しばらくお待ちください。');
+    try {
+      const attempt = previous || { id: createContactSubmissionId(), startedAt: Date.now() };
+      let result;
+      if (!previous) {
+        payload.submission_id = attempt.id;
+        try {
+          result = await postContact(endpoint, payload);
+        } catch {
+          // The POST may already have reached the mail service.
+        }
+      }
+      // A legacy "accepted", an arbitrary ok:true or a duplicate alone is not a receipt.
+      let confirmed = result?.ok === true && result.message === 'sent';
+      const rejected = result?.ok === false || result?.message === 'accepted';
+      let deliveryStatus = confirmed ? 'received' : null;
+      if (!confirmed && !rejected) {
+        pending.set(snapshot, attempt);
+        deliveryStatus = await verifyContactDelivery(endpoint, attempt.id);
+        confirmed = deliveryStatus === 'received';
+      }
+
+      if (confirmed) {
+        pending.delete(snapshot);
+        const unchanged = contactSnapshot(form) === snapshot;
+        if (unchanged) form.reset();
+        setContactStatus(status, 'success', unchanged
+          ? 'お問い合わせを送信しました。担当者よりご連絡いたします。'
+          : '送信時の内容を受け付けました。送信後に変更した内容は送られていません。');
+        if (typeof window.gtag === 'function') window.gtag('event', 'generate_lead', { form_name: 'contact' });
+      } else if (!rejected) {
+        // Expired or evicted receipts never authorize an automatic retry.
+        const expired = Date.now() - attempt.startedAt >= CONTACT_RECEIPT_TTL_MS;
+        const canManualResend = !expired && deliveryStatus === 'unknown';
+        setContactStatus(status, 'error', expired
+          ? '送信から15分以上たったため、受付を確認できません。お手数ですが、入力内容をコピーしてメールでお送りください。重複して届いた場合は担当者が整理します。'
+          : canManualResend
+            ? '送信結果を確認できませんでした。内容を変えずに「送信結果を確認」で再確認するか、届いていない場合は「もう一度送信する」またはメールでお問い合わせください。'
+            : '送信結果を確認できませんでした。内容を変えずに「送信結果を確認」を押すと、再送せずに確認できます。時間をおいても確認できない場合は、メールでお問い合わせください。');
+        showContactFallback(status, form, canManualResend ? {
+          onResend: () => {
+            pending.delete(snapshot);
+            updateButton();
+            form.requestSubmit();
+          },
+        } : undefined);
+      } else if (result.message === 'invalid_payload') {
+        setContactStatus(status, 'error', '入力内容をご確認のうえ、もう一度お試しください。');
+        const field = form.elements.namedItem(result.fields?.[0]);
+        if (field && typeof field.focus === 'function') field.focus();
+      } else {
+        const reason = String(result.message).startsWith('turnstile_')
+          ? 'スパム防止の確認ができませんでした。' : '送信できませんでした。';
+        const ref = /^[a-f0-9]{8}$/.test(result.error_id) ? '（エラー番号 ' + result.error_id + '）' : '';
+        setContactStatus(status, 'error', reason + 'もう一度お試しいただくか、メールでお問い合わせください。' + ref);
+        showContactFallback(status, form);
+      }
+    } finally {
+      resetContactTurnstile(form);
+      submit.disabled = false;
+      updateButton();
+    }
   });
-}
 
-async function submitContactToEndpoint(form, formData, endpoint, submitButton, status, startedAt) {
-  if (formData.get('website')) return;
-
-  const payload = Object.fromEntries(formData.entries());
-  payload.elapsed_ms = Date.now() - startedAt;
-  payload.submission_id = createContactSubmissionId();
-
-  clearContactFallback(status);
-  setContactStatus(status, 'sending', '送信中です。しばらくお待ちください。');
-  if (submitButton) {
-    submitButton.disabled = true;
-    submitButton.textContent = '送信中';
-  }
-
-  let result = null;
-  try {
-    result = await postContact(endpoint, payload);
-  } catch (error) {
-    result = await verifyContactDelivery(endpoint, payload.submission_id);
-  }
-
-  if (result && result.ok) {
-    form.reset();
-    resetContactTurnstile(form);
-    setContactStatus(
-      status,
-      'success',
-      'お問い合わせを送信しました。担当者よりご連絡いたします。'
-    );
-    // Count the completed inquiry in Google Analytics (js/analytics.js); nothing typed in the form is sent.
-    if (typeof window.gtag === 'function') window.gtag('event', 'generate_lead', { form_name: 'contact' });
-  } else if (result && (
-    result.message === 'turnstile_required'
-    || result.message === 'turnstile_failed'
-    || result.message === 'turnstile_unavailable'
-  )) {
-    resetContactTurnstile(form);
-    setContactStatus(
-      status,
-      'error',
-      'スパム防止の確認ができませんでした。画面を更新してもう一度お試しいただくか、下のボタンからメールでお送りください。'
-    );
-    showContactFallback(status, form, formData);
-  } else if (result && result.message === 'invalid_payload') {
-    resetContactTurnstile(form);
-    setContactStatus(
-      status,
-      'error',
-      '入力内容に不備があるため送信できませんでした。必須項目をご確認のうえ、もう一度お試しください。'
-    );
-  } else if (result) {
-    resetContactTurnstile(form);
-    setContactStatus(
-      status,
-      'error',
-      `送信に失敗しました。お手数ですが、下のボタンからメールでお送りいただくか、${CONTACT_MAIL_ADDRESS} まで直接ご連絡ください。`
-    );
-    showContactFallback(status, form, formData);
-  } else {
-    resetContactTurnstile(form);
-    setContactStatus(
-      status,
-      'error',
-      `送信できたか確認できませんでした。通信環境をご確認のうえ再度お試しいただくか、下のボタンからメールでお送りください（${CONTACT_MAIL_ADDRESS}）。`
-    );
-    showContactFallback(status, form, formData);
-  }
-
-  if (submitButton) {
-    submitButton.disabled = false;
-    submitButton.textContent = '入力内容を送信';
-  }
+  // No native POST if the form script fails to initialize.
+  status.textContent = '';
+  submit.disabled = false;
 }
 
 function resetContactTurnstile(form) {
@@ -425,8 +431,12 @@ function verifyContactDelivery(endpoint, submissionId) {
 
     const timer = setTimeout(() => finish(null), CONTACT_VERIFY_TIMEOUT_MS);
 
-    window[callbackName] = (data) => finish(data && data.ok ? { ok: true, message: 'received' } : null);
-    script.onerror = () => finish(null);
+    window[callbackName] = (data) => {
+      if (data?.ok === true && data.message === 'received') return finish('received');
+      if (data?.message === 'unknown') return finish('unknown');
+      return finish('error');
+    };
+    script.onerror = () => finish('error');
     script.src = `${endpoint}?check=${encodeURIComponent(submissionId)}&callback=${callbackName}`;
     document.head.appendChild(script);
   });
@@ -439,43 +449,60 @@ function createContactSubmissionId() {
   return `${Date.now()}-${Math.random().toString(36).slice(2, 10)}`;
 }
 
-function showContactFallback(status, form, formData) {
-  if (!status) return;
+function showContactFallback(status, form, options) {
   clearContactFallback(status);
+  const actions = document.createElement('div');
+  actions.className = 'contact-fallback';
+  actions.dataset.contactFallback = 'true';
+  if (typeof options?.onResend === 'function') {
+    const resend = document.createElement('button');
+    resend.type = 'button';
+    resend.className = 'btn btn--outline';
+    resend.dataset.contactResend = 'true';
+    resend.textContent = 'もう一度送信する';
+    resend.addEventListener('click', () => options.onResend());
+    actions.append(resend);
+  }
+  const mail = document.createElement('a');
+  mail.className = 'btn btn--outline contact-fallback-btn';
+  mail.href = 'mailto:' + CONTACT_MAIL_ADDRESS;
+  mail.textContent = 'メールソフトを開く';
+  mail.addEventListener('click', (event) => {
+    if (!validateContact(form)) event.preventDefault();
+  });
+  actions.append(mail);
 
-  const button = document.createElement('button');
-  button.type = 'button';
-  button.className = 'btn btn--outline contact-fallback-btn';
-  button.dataset.contactFallback = 'true';
-  button.textContent = 'メールソフトで送信する';
-  button.addEventListener('click', () => openContactMail(form, formData));
-
-  status.insertAdjacentElement('afterend', button);
+  if (navigator.clipboard?.writeText) {
+    const copy = document.createElement('button');
+    copy.type = 'button';
+    copy.className = 'btn btn--outline';
+    copy.textContent = '入力内容をコピー';
+    copy.addEventListener('click', async () => {
+      if (!validateContact(form)) return;
+      const data = new FormData(form);
+      const text = [
+        'お問い合わせ内容: ' + data.get('inquiry_type'),
+        '法人名・団体名: ' + data.get('company_name'),
+        'お名前: ' + data.get('name'),
+        'メールアドレス: ' + data.get('email'),
+        '電話番号: ' + data.get('phone'),
+        '',
+        data.get('message'),
+      ].join('\n');
+      try {
+        await navigator.clipboard.writeText(text);
+        setContactStatus(status, 'sending', '入力内容をコピーしました。メール本文に貼り付けてください。');
+      } catch {
+        setContactStatus(status, 'error', 'コピーできませんでした。入力内容を選択してコピーしてください。');
+      }
+    });
+    actions.append(copy);
+  }
+  status.after(actions);
 }
 
 function clearContactFallback(status) {
-  if (!status) return;
-  const existing = status.parentElement
-    ? status.parentElement.querySelector('[data-contact-fallback]')
-    : null;
-  if (existing) existing.remove();
-}
-
-function openContactMail(form, formData) {
-  const to = form.dataset.contactMailto;
-  const subject = `【Opus.net公式サイト】${formData.get('inquiry_type') || 'お問い合わせ'}`;
-  const body = [
-    `お問い合わせ内容: ${formData.get('inquiry_type') || ''}`,
-    `法人名・団体名: ${formData.get('company_name') || ''}`,
-    `お名前: ${formData.get('name') || ''}`,
-    `メールアドレス: ${formData.get('email') || ''}`,
-    `電話番号: ${formData.get('phone') || ''}`,
-    '',
-    'お問い合わせ詳細:',
-    formData.get('message') || '',
-  ].join('\n');
-
-  window.location.href = `mailto:${to}?subject=${encodeURIComponent(subject)}&body=${encodeURIComponent(body)}`;
+  status.parentElement.querySelector('[data-contact-fallback]')?.remove();
 }
 
 function setContactStatus(status, type, message) {

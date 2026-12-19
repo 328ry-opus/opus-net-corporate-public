@@ -1,6 +1,6 @@
-/* Reveal */
-.reveal,
-.reveal-stagger {
+/* Only hide elements after the observer is installed. */
+.reveal.is-observed,
+.reveal-stagger.is-observed {
   opacity: 0;
   transform: translateY(30px);
   transition:
@@ -8,16 +8,17 @@
     transform .9s var(--ease);
 }
 
-.reveal--left {
+.reveal--left.is-observed {
   transform: translate(-30px, 10px);
 }
 
-.reveal--right {
+.reveal--right.is-observed {
   transform: translate(30px, 10px);
 }
 
 .reveal.is-visible,
-.reveal-stagger.is-visible {
+.reveal-stagger.is-visible,
+.is-observed:focus-within {
   opacity: 1;
   transform: none;
 }
@@ -196,10 +197,10 @@
     transition-duration: .001ms !important;
   }
 
-  .reveal,
-  .reveal-stagger,
-  .reveal--left,
-  .reveal--right {
+  .reveal.is-observed,
+  .reveal-stagger.is-observed,
+  .reveal--left.is-observed,
+  .reveal--right.is-observed {
     opacity: 1;
     transform: none;
   }

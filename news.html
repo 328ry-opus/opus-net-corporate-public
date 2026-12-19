@@ -48,9 +48,9 @@
   <link rel="preload" as="image" href="assets/images/optimized/opus-corporate-logo-transparent.webp" fetchpriority="high">
   <link rel="preload" as="font" type="font/woff2" href="assets/fonts/noto-sans-jp-subset.woff2" crossorigin>
   <link rel="preload" as="font" type="font/woff2" href="assets/fonts/inter-subset.woff2" crossorigin>
-  <link rel="stylesheet" href="css/style.css?v=20261102a">
-  <link rel="stylesheet" href="css/animations.css?v=20261014b">
-  <link rel="stylesheet" href="css/responsive.css?v=20261031f">
+  <link rel="stylesheet" href="css/style.css?v=20261212">
+  <link rel="stylesheet" href="css/animations.css?v=20261212">
+  <link rel="stylesheet" href="css/responsive.css?v=20261212">
   <script src="js/analytics.js" defer></script>
 </head>
 <body class="page-news">
@@ -125,10 +125,10 @@
   <!-- News List -->
   <section class="section">
     <div class="container">
-            <div class="news-tabs reveal" role="tablist" aria-label="カテゴリで絞り込み">
-        <button class="news-tab is-active" data-filter="all" type="button">すべて</button>
-        <button class="news-tab" data-filter="seminar" type="button">セミナー</button>
-        <button class="news-tab" data-filter="info" type="button">お知らせ</button>
+            <div class="news-tabs reveal" role="group" aria-label="カテゴリで絞り込み">
+        <button class="news-tab is-active" data-filter="all" aria-pressed="true" type="button">すべて</button>
+        <button class="news-tab" data-filter="seminar" aria-pressed="false" type="button">セミナー</button>
+        <button class="news-tab" data-filter="info" aria-pressed="false" type="button">お知らせ</button>
       </div>
       <div class="news-grid">
 <a href="news/20261030-seminar-november.html" class="news-card reveal" data-cat="seminar">
@@ -219,7 +219,7 @@
           var cards = document.querySelectorAll('.news-card');
           tabs.forEach(function (tab) {
             tab.addEventListener('click', function () {
-              tabs.forEach(function (t) { t.classList.remove('is-active'); });
+              tabs.forEach(function (t) { t.classList.remove('is-active'); t.setAttribute('aria-pressed', String(t === tab)); });
               tab.classList.add('is-active');
               var f = tab.dataset.filter;
               cards.forEach(function (card) {
@@ -295,6 +295,6 @@
     </div>
   </footer>
 
-  <script src="js/main.js?v=20261031"></script>
+  <script src="js/main.js?v=20261212"></script>
 </body>
 </html>

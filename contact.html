@@ -62,9 +62,9 @@
   <link rel="preload" as="image" href="assets/images/optimized/opus-corporate-logo-transparent.webp" fetchpriority="high">
   <link rel="preload" as="font" type="font/woff2" href="assets/fonts/noto-sans-jp-subset.woff2" crossorigin>
   <link rel="preload" as="font" type="font/woff2" href="assets/fonts/inter-subset.woff2" crossorigin>
-  <link rel="stylesheet" href="css/style.css?v=20261102a">
-  <link rel="stylesheet" href="css/animations.css?v=20261014b">
-  <link rel="stylesheet" href="css/responsive.css?v=20261031f">
+  <link rel="stylesheet" href="css/style.css?v=20261212">
+  <link rel="stylesheet" href="css/animations.css?v=20261212">
+  <link rel="stylesheet" href="css/responsive.css?v=20261212">
   <link rel="preconnect" href="https://challenges.cloudflare.com">
   <script src="https://challenges.cloudflare.com/turnstile/v0/api.js" async defer></script>
   <script src="js/analytics.js" defer></script>
@@ -141,7 +141,7 @@
   <!-- Contact Form -->
   <section class="section">
     <div class="container contact-layout">
-      <div class="contact-side reveal">
+      <div class="contact-side">
         <p class="contact-side__lead">サービスのご相談や協業のご提案、取材のご依頼などは、こちらのフォームから受け付けています。内容を確認したうえで、担当者からご連絡します。返信まで数日いただく場合があります。</p>
         <p class="contact-side__mail">送信できない場合は、<a href="mailto:contact@opus-net.net">contact@opus-net.net</a> まで直接ご連絡ください。</p>
         <div class="contact-side__links">
@@ -157,11 +157,11 @@
           </a>
         </div>
       </div>
-      <form class="contact-form reveal" method="post" action="https://script.google.com/macros/s/AKfycbwW14gYzflUsaFup2UvvrTUdYdlwDNup1CScL93ANm0trvELEtfLmiZ0ghQjoIw4Rtl/exec" data-contact-mailto="contact@opus-net.net" data-contact-endpoint="https://script.google.com/macros/s/AKfycbwW14gYzflUsaFup2UvvrTUdYdlwDNup1CScL93ANm0trvELEtfLmiZ0ghQjoIw4Rtl/exec">
+      <form class="contact-form" method="post" action="https://script.google.com/macros/s/AKfycbwW14gYzflUsaFup2UvvrTUdYdlwDNup1CScL93ANm0trvELEtfLmiZ0ghQjoIw4Rtl/exec" data-contact-mailto="contact@opus-net.net" data-contact-endpoint="https://script.google.com/macros/s/AKfycbwW14gYzflUsaFup2UvvrTUdYdlwDNup1CScL93ANm0trvELEtfLmiZ0ghQjoIw4Rtl/exec">
         <input type="text" name="website" class="form-honeypot" tabindex="-1" autocomplete="off">
         <div class="form-group">
           <fieldset class="form-fieldset">
-            <legend class="form-label">お問い合わせ内容<span class="sr-only">必須</span></legend>
+            <legend class="form-label">お問い合わせ内容<span class="required">必須</span></legend>
             <div class="form-radio-group">
               <label class="form-radio">
                 <input type="radio" name="inquiry_type" value="サービス内容について" required>
@@ -183,29 +183,29 @@
           </fieldset>
         </div>
         <div class="form-group">
-          <label class="form-label" for="company_name">法人名・団体名（法人の方のみ）</label>
-          <input type="text" id="company_name" name="company_name" class="form-input" autocomplete="organization">
+          <label class="form-label" for="company_name">法人名・団体名<span class="optional">任意</span></label>
+          <input type="text" id="company_name" name="company_name" class="form-input" data-limit="500" autocomplete="organization">
         </div>
         <div class="form-group">
-          <label class="form-label" for="name">お名前<span class="sr-only">必須</span><span class="required" aria-hidden="true">*</span></label>
-          <input type="text" id="name" name="name" class="form-input" autocomplete="name" required>
+          <label class="form-label" for="name">お名前<span class="required">必須</span></label>
+          <input type="text" id="name" name="name" class="form-input" data-limit="500" autocomplete="name" required>
         </div>
         <div class="form-group">
-          <label class="form-label" for="email">ご連絡先メールアドレス<span class="sr-only">必須</span><span class="required" aria-hidden="true">*</span></label>
-          <input type="email" id="email" name="email" class="form-input" autocomplete="email" required>
+          <label class="form-label" for="email">ご連絡先メールアドレス<span class="required">必須</span></label>
+          <input type="email" id="email" name="email" class="form-input" data-limit="500" autocomplete="email" required>
         </div>
         <div class="form-group">
-          <label class="form-label" for="phone">ご連絡先電話番号</label>
-          <input type="tel" id="phone" name="phone" class="form-input" autocomplete="tel">
+          <label class="form-label" for="phone">ご連絡先電話番号<span class="optional">任意</span></label>
+          <input type="tel" id="phone" name="phone" class="form-input" data-limit="500" autocomplete="tel">
         </div>
         <div class="form-group">
-          <label class="form-label" for="message">お問い合わせ詳細<span class="sr-only">必須</span><span class="required" aria-hidden="true">*</span></label>
-          <textarea id="message" name="message" class="form-textarea" required></textarea>
+          <label class="form-label" for="message">お問い合わせ詳細（4,000文字まで）<span class="required">必須</span></label>
+          <textarea id="message" name="message" class="form-textarea" data-limit="4000" required></textarea>
         </div>
         <div class="form-group">
           <label class="form-checkbox">
             <input type="checkbox" name="privacy_agree" required>
-            <span>「<a href="privacypolicy.html" target="_blank">個人情報の取扱いに関する同意書</a>」を読み、同意しました</span>
+            <span>「<a href="privacypolicy.html" target="_blank">個人情報保護方針</a>」を読み、同意しました<span class="required">必須</span></span>
           </label>
         </div>
         <div class="form-group contact-turnstile">
@@ -219,8 +219,8 @@
             data-refresh-expired="auto"
           ></div>
         </div>
-        <p class="form-status" aria-live="polite"></p>
-        <button type="submit" class="form-submit">入力内容を送信</button>
+        <p class="form-status" aria-live="polite">フォームが使えない場合は、<a href="mailto:contact@opus-net.net">contact@opus-net.net</a> へメールでお問い合わせください。</p>
+        <button type="submit" class="form-submit" disabled>入力内容を送信</button>
       </form>
     </div>
   </section>
@@ -261,6 +261,6 @@
     </div>
   </footer>
 
-  <script src="js/main.js?v=20261031"></script>
+  <script src="js/main.js?v=20261212"></script>
 </body>
 </html>
